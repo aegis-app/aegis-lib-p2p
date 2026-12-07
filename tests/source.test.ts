@@ -101,6 +101,14 @@ describe("fetchP2pHistory", () => {
     assert.ok(drafts.every((d) => d.kind === "eew"));
   });
 
+  test("9611 returns userquake drafts", async () => {
+    stubFetch(() => ({ status: 200, body: fixture("p2p-9611.json") }));
+    const drafts = await fetchP2pHistory(9611, 20);
+    assert.equal(drafts.length, 3);
+    assert.ok(drafts.every((d) => d.kind === "userquake"));
+    assert.equal(seen[0], "https://api.p2pquake.net/v2/history?codes=9611&limit=20");
+  });
+
   test("a malformed history payload throws (判断記録 37)", async () => {
     stubFetch(() => ({ status: 200, body: { error: "oops" } }));
     await assert.rejects(() => fetchP2pHistory(551, 20));

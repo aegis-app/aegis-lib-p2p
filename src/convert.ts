@@ -1,5 +1,5 @@
 // ==========================================
-// 🔀 P2P地震情報の変換 (551 / 552 / 556)
+// 🔀 P2P地震情報の変換 (551 / 552 / 556 / 9611)
 // ==========================================
 // 📌 P2P地震情報 API の履歴データ (JSON) を共通フォーマットへ変換する。
 // 規則は Aegis ファミリー各実装 (Discord Bot の parseQuakes 等) と
@@ -13,8 +13,9 @@
 //   ※ 554 は「緊急地震速報 発表検出」のみで中身を持たないため使わない。
 //   ※ 556 は国外地震情報ではない。
 import { depthOrNull, eewBaseKey, haversineKm, numOrNull, roundedCoordKey } from "aegis-lib-core";
+import { p2pAreaName } from "./areas.js";
 import { normalizeTsunamiGrade, normalizeTsunamiKind } from "./types.js";
-import type { EewDraft, QuakeDraft, TsunamiDraft } from "./types.js";
+import type { EewDraft, QuakeDraft, TsunamiDraft, UserquakeArea, UserquakeDraft } from "./types.js";
 
 // ------------------------------------------
 // 🌍 地震情報 (551)
@@ -386,4 +387,59 @@ export function parseEews(data: unknown): EewDraft[] {
     throw new Error("P2P 556 の応答に解釈できる電文が1件もありません (形式変更の疑い)");
   }
   return out;
+}
+
+// ------------------------------------------
+// 📳 地震感知情報の解析結果 (9611)
+// ------------------------------------------
+// 📌 9611 は 561 (単発の「揺れた」報告) を P2P 側で集計したエピソード
+// 単位の解析結果。同一 started_at のまま数秒〜十数秒間隔で更新され、
+// 電文 id は更新ごとに変わる。ここでは電文1件を下書き1件へ素直に変換し、
+// 同一エピソードの統合と発火ゲート (confidence / count の閾値) は
+// ハブ側の責務とする (判断記録 58)
+// 📌 地域別 confidence の -1 は「判定不能」のセンチネルであり、数値の
+// 信頼度ではないため null へ正規化する。エピソード全体の confidence は
+// 0..1 の実値のみが来る前提で、負値は 0 へ倒す
+export function parseUserquakeEvaluations(data: unknown): UserquakeDraft[] {
+  // 🛡️ 構造の番人 (判断記録 37): 最上位が配列でない応答や、レコードが
+  // 1件も解釈できない応答は形式変更として例外にする
+  if (!Array.isArray(data)) {
+    throw new Error("P2P 9611 の応答が配列ではありません (形式変更の疑い)");
+  }
+  const out: UserquakeDraft[] = [];
+  for (const item of data) {
+    const startedAt = typeof item?.started_at === "string" ? item.started_at : "";
+    if (!startedAt) continue;
+    const areasRaw: Record<string, any> =
+      item?.area_confidences && typeof item.area_confidences === "object" ? item.area_confidences : {};
+    const areas: UserquakeArea[] = [];
+    for (const [codeText, v] of Object.entries(areasRaw)) {
+      const areaCode = Number.parseInt(codeText, 10);
+      if (!Number.isFinite(areaCode)) continue;
+      const confRaw = numOrNull(v?.confidence);
+      areas.push({
+        areaCode,
+        areaName: p2pAreaName(areaCode),
+        count: Math.max(0, Math.trunc(numOrNull(v?.count) ?? 0)),
+        confidence: confRaw !== null && confRaw >= 0 ? confRaw : null,
+        display: typeof v?.display === "string" ? v.display : "",
+      });
+    }
+    areas.sort((a, b) => b.count - a.count || a.areaCode - b.areaCode);
+    const confidenceRaw = numOrNull(item?.confidence);
+    out.push({
+      kind: "userquake",
+      key: `9611:${startedAt}`,
+      startedAt,
+      episodeUpdatedAt: String(item?.updated_at ?? item?.time ?? ""),
+      confidence: confidenceRaw !== null && confidenceRaw > 0 ? confidenceRaw : 0,
+      count: Math.max(0, Math.trunc(numOrNull(item?.count) ?? 0)),
+      areas,
+      matchedQuakeKey: null,
+    });
+  }
+  if (data.length > 0 && out.length === 0) {
+    throw new Error("P2P 9611 の応答に解釈できる電文が1件もありません (形式変更の疑い)");
+  }
+  return out.sort((a, b) => (a.startedAt < b.startedAt ? 1 : a.startedAt > b.startedAt ? -1 : 0));
 }

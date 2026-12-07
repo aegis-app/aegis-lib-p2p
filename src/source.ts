@@ -1,14 +1,17 @@
 // ==========================================
-// 🚨 P2P地震情報 API の取り込み (551 / 552 / 556)
+// 🚨 P2P地震情報 API の取り込み (551 / 552 / 556 / 9611)
 // ==========================================
 // 📌 P2P 履歴 API をポーリングし、Phase 3 の変換器 (convert/p2p.ts) で
 // 共通フォーマットの下書きへ変換する。本ファイルは取得 (リトライつき
 // fetch) だけを担い、変換規則は変換器側に一本化する。
 // API: https://api.p2pquake.net/v2/history?codes=<code>&limit=<n>
 //   551 = 地震情報 / 552 = 津波予報 / 556 = 緊急地震速報（警報）
+//   9611 = 地震感知情報 解析結果 (561 単発報告の集計。判断記録 58)
 //   ※ 554 は「緊急地震速報 発表検出」のみで中身を持たないため使わない。
+//   ※ 561 は単発報告でノイズが多いため取り込まない (集計済みの
+//     9611 がエピソードの正)。
 import { USER_AGENT, sleepMs } from "aegis-lib-core";
-import { parseEews, parseQuakes, parseTsunamis } from "./convert.js";
+import { parseEews, parseQuakes, parseTsunamis, parseUserquakeEvaluations } from "./convert.js";
 import type { P2pDraft } from "./types.js";
 
 // 🌐 P2P 履歴 API のベース URL
@@ -71,7 +74,7 @@ export async function fetchJsonWithRetry(url: string, options: P2pFetchOptions =
 // offset は履歴のページングで、ポーリング窓を広げて電文の取りこぼしを
 // 減らすために使う (総点検 L6。ハブ側が満杯時に2ページ目まで広げる)
 export async function fetchP2pHistory(
-  code: 551 | 552 | 556,
+  code: 551 | 552 | 556 | 9611,
   limit: number,
   offset = 0,
 ): Promise<P2pDraft[]> {
@@ -79,5 +82,6 @@ export async function fetchP2pHistory(
   const data = await fetchJsonWithRetry(`${P2P_HISTORY}?codes=${code}&limit=${limit}${offsetPart}`);
   if (code === 551) return parseQuakes(data);
   if (code === 552) return parseTsunamis(data);
+  if (code === 9611) return parseUserquakeEvaluations(data);
   return parseEews(data);
 }

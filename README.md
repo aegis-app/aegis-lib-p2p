@@ -17,8 +17,17 @@ WebSocket は無い (ハブでも P2P は HTTP 取り込みのみ)。
     常に警報 (isWarn=true)。同一視キー (baseKey) は Wolfx /
     DMDSS と一致させ、同じ EEW が経路によらず同一視される
     ようにしている
+  - 9611 地震感知情報 解析結果 (`parseUserquakeEvaluations`):
+    561 単発報告を P2P 側で集計したエピソード単位の結果。
+    同一視キーは `9611:<started_at>`、地域別 confidence の
+    -1 (判定不能センチネル) は null へ正規化する。計器観測
+    ではなくユーザ報告の集計 (判断記録 58)。561 自体は
+    ノイズが多いため取り込まない
   - 形式の壊れた応答 (配列でない・1件も解釈できない) は
     「成功・0件」に化けさせず例外にする (判断記録 37)
+- 地域コード (`areas`): EPSP エリアコード (369件) の正。
+  典拠は P2PQuake 公式の epsp-specifications (epsp-area.csv)。
+  気象庁の細分区域一覧とは別体系のため混用しない
 - HTTP 取得 (`source`): `fetchP2pHistory(code, limit, offset?)`
   が履歴 API を取得してコードごとに変換する。リトライつき
   取得 (`fetchJsonWithRetry` / `HttpError`) は本パッケージが
@@ -29,8 +38,9 @@ WebSocket は無い (ハブでも P2P は HTTP 取り込みのみ)。
 - 時刻 (`p2p-time`): `parseP2pTime` / `formatP2pTime` の正の
   置き場 (SPLIT-PLAN §6.3)。aegis-lib-wolfx / aegis-lib-foreign
   の複製とは挙動を一字一句そろえる
-- 型 (`types`): `QuakeEvent` / `EewEvent` / `TsunamiEvent` と
-  各 Draft、津波の語彙 (TSUNAMI_KINDS / TSUNAMI_GRADES)。
+- 型 (`types`): `QuakeEvent` / `EewEvent` / `TsunamiEvent` /
+  `UserquakeEvent` と各 Draft、津波の語彙 (TSUNAMI_KINDS /
+  TSUNAMI_GRADES)。
   地震の形は aegis-lib-foreign と、EEW の形は aegis-lib-wolfx
   と同一に保つ (封筒 `A2sEventBase` は aegis-lib-core が正)
 
@@ -64,5 +74,5 @@ for d in drafts:
 ## テスト
 
 ```sh
-npm test   # tsc ビルド + node --test (19件、実フィクスチャ使用)
+npm test   # tsc ビルド + node --test (28件、実フィクスチャ使用)
 ```

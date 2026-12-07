@@ -5,3 +5,4 @@ export * from "./types.js";
 export * from "./convert.js";
 export * from "./source.js";
 export * from "./p2p-time.js";
+export * from "./areas.js";

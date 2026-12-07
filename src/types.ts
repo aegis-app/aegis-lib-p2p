@@ -2,8 +2,8 @@
 // 🌍 P2P 経路のイベント型 (地震・EEW・津波)
 // ==========================================
 // 📌 ハブの types.ts から分離。封筒 (A2sEventBase) は
-// aegis-lib-core が正で、本ファイルは P2P 経路が出す3種別
-// (quake / eew / tsunami) の形と津波の語彙を持つ。
+// aegis-lib-core が正で、本ファイルは P2P 経路が出す4種別
+// (quake / eew / tsunami / userquake) の形と津波の語彙を持つ。
 // 📌 地震の形は aegis-lib-foreign が正を持ち、EEW の形は
 // aegis-lib-wolfx と一字一句そろえる (経路パッケージ間で形が
 // 食い違うとストア統合が崩れるため)。津波の形は本パッケージ
@@ -267,6 +267,49 @@ export interface TsunamiEvent extends A2sEventBase {
 
 export type TsunamiDraft = Omit<TsunamiEvent, "id" | "source" | "sources" | "receivedAt" | "updatedAt">;
 
+// ------------------------------------------
+// 📳 地震感知情報の解析結果 (P2P 9611)
+// ------------------------------------------
+// 📌 同一視キーは "9611:<started_at>"。9611 の電文 id は更新のたびに
+// 変わるため同一性には使わない。エピソード (同一 started_at の更新群)
+// を1イベントとし、count / confidence / areas が変わったときだけ
+// ストアが updatedAt を上げる (ハブ判断記録 58)
+// 📌 計器観測ではなくユーザ報告の集計である。表示側は「観測」と
+// 誤認させないラベル (地震感知情報（ユーザ報告）) を使うこと
+export interface UserquakeArea {
+  // 🗾 P2P 地域コード (EPSP エリアコード。areas.ts が正)
+  areaCode: number;
+  // 🗾 地域名。コード表で引けない場合は null (コードは保持する)
+  areaName: string | null;
+  // 👥 その地域の報告数
+  count: number;
+  // 📈 その地域の信頼度 0..1。P2P の -1 (判定不能センチネル) は null
+  confidence: number | null;
+  // 🏷️ P2P の表示ランク (A〜F) の生値。表示文言は表示側のラベル表で引く
+  display: string;
+}
+
+export interface UserquakeEvent extends A2sEventBase {
+  kind: "userquake";
+  // 🕐 エピソード開始時刻 (P2P 表記、ミリ秒つき原文を保持)
+  startedAt: string;
+  // 🕐 P2P 側の最終更新時刻 (updated_at、P2P 表記)
+  episodeUpdatedAt: string;
+  // 📈 エピソード全体の信頼度 0..1
+  confidence: number;
+  // 👥 報告総数
+  count: number;
+  // 🗾 地域別の内訳 (count 降順、同数なら地域コード昇順)
+  areas: UserquakeArea[];
+  // 🔍 試験評価専用: エピソード開始 ±10分以内の最寄り quake イベントの
+  // 同一視キー。ハブが取り込み時にストアを引いて付ける (変換器は常に
+  // null)。表示には使わない (ハブ判断記録 58)
+  matchedQuakeKey: string | null;
+}
+
+// 📥 取り込み側が生成する感知情報の下書き (封筒フィールドはストアが付ける)
+export type UserquakeDraft = Omit<UserquakeEvent, "id" | "source" | "sources" | "receivedAt" | "updatedAt">;
+
 // 📥 P2P 経路が生成する下書きの判別共用体 (ハブの EventDraft の
-// うち P2P が出しうる3種別)
-export type P2pDraft = QuakeDraft | EewDraft | TsunamiDraft;
+// うち P2P が出しうる4種別)
+export type P2pDraft = QuakeDraft | EewDraft | TsunamiDraft | UserquakeDraft;

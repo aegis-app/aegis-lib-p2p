@@ -1,9 +1,9 @@
 {
   "dependencies": {
-    "aegis-lib-core": "github:aegis-app/aegis-lib-core#v0.1.1"
+    "aegis-lib-core": "github:aegis-app/aegis-lib-core#v0.4.0"
   },
   "license": "MIT",
-  "description": "P2P地震情報 (551 地震情報 / 552 津波予報 / 556 緊急地震速報) の取り込みライブラリ (Aegis ハブ種別ライブラリ)",
+  "description": "P2P地震情報 (551 地震情報 / 552 津波予報 / 556 緊急地震速報 / 9611 地震感知情報) の取り込みライブラリ (Aegis ハブ種別ライブラリ)",
   "devDependencies": {
     "@types/node": "^22.0.0",
     "typescript": "^5.9.3"
@@ -20,5 +20,5 @@
   },
   "type": "module",
   "types": "dist/src/index.d.ts",
-  "version": "0.1.1"
+  "version": "0.2.0"
 }
