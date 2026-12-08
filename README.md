@@ -3,7 +3,7 @@
 P2P地震情報 経路の取り込みライブラリ。
 Aegis ハブ (aegis-alert-system) の `src/sources/p2p.ts` /
 `src/convert/p2p.ts` から分離した経路ライブラリ (地震・EEW・
-津波の P2P 分)。履歴 API のポーリングのみで、P2P 経路に
+津波・地震感知情報の P2P 分)。履歴 API のポーリングのみで、P2P 経路に
 WebSocket は無い (ハブでも P2P は HTTP 取り込みのみ)。
 
 - 変換 (`convert`): P2P 履歴 JSON を下書きへ変換する
