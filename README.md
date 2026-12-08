@@ -48,7 +48,7 @@ WebSocket は無い (ハブでも P2P は HTTP 取り込みのみ)。
 
 Python 版: 兄弟リポジトリ `aegis-lib-p2p-py` (同じフィクスチャを
 契約として、出力の一致を契約テストで固定している。二言語方針は
-`../SPLIT-PLAN.md` 参照)
+`https://github.com/aegis-app/aegis-lib-core/blob/main/SPLIT-PLAN.md` 参照)
 
 ## 使い方
 
